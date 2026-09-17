@@ -139,7 +139,7 @@ pairs are pre-rendered, so a timestamp costs no allocation) and `FormatDateTime.
 
 ## Performance
 
-Writing goes through a `FromGlobCaller` when one can be generated: one monomorphic call site per field
+Writing goes through a generated caller when one can be built: one monomorphic call site per field
 instead of a loop over a `FieldWrite[]`. Turning it on for plain `DefaultGlob`s is a JVM property and does
 not require generating any Glob class:
 

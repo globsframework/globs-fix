@@ -24,7 +24,7 @@ record MultipleValueStringFieldWrite(byte[] id, GlobGetStringArrayAccessor acces
     }
 
     @Override
-    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
         write(out, id, (String[]) value);
     }
 

@@ -64,7 +64,7 @@ before it drove its leaves through a generated caller.
 
 ### The write side through a caller
 
-`MessageFieldWrite` now asks core for a `FromGlobCaller` and only loops when it gets none. Measured the same
+`MessageFieldWrite` now asks core for a generated `MessageWrite` and only loops when it gets none. Measured the same
 way (4 forks; `read` is untouched by any of this and stays at 1.40 M):
 
 | `write` | DEFAULT | OBJECT | PRIMITIVE |
@@ -86,7 +86,7 @@ java -cp ... org.openjdk.jmh.Main FixMessagePerf -p flavour=DEFAULT \
 
 Two things had to happen first, and both are worth knowing before touching this code. `FieldWrite.writeAt`
 used to return the new buffer index; it returns **void** and advances `WriteBuffer.at` in place, which is
-the shape `FromGlobFunction` has. That cost −2 to −3 % on its own (2.76 M → 2.71 M) and is the deposit, not
+the shape core's caller SPI has (a caller calls every function once, so a return value would be N values). That cost −2 to −3 % on its own (2.76 M → 2.71 M) and is the deposit, not
 a gain. And core's caller SPI had to learn an **order**: it walked the fields by index, where FIX needs the
 dictionary's — see `MessageFieldWrite`.
 
@@ -189,10 +189,12 @@ with no entry is omitted entirely, count included.
 
 **`MessageFieldWrite` runs those writers one of two ways**, over one rendering per field:
 
-- a `FromGlobCaller` from core's `org.globsframework.core.model.caller`, asked for through
-  `generatedCallerFor("fix.write", type, functions, order)`. The calls are unrolled, one monomorphic call
-  site per field, and the values are read out of the Glob by the emitted code — `FieldWrite.call`, the
-  `FromGlobFunction` side, takes the value it is handed. `order` is the map's key order, i.e. the
+- a generated `MessageWrite`, asked for through core's
+  `generatedCallerFor("fix.write", type, functions, order, MessageWrite.class, FieldWrite.class,
+  WriteBuffer.class)`. Those two interfaces are ours — core fixes only the head of each method, the Glob on
+  one side and `isSet, isNull, value` on the other — so the `WriteBuffer` travels as itself. The calls are
+  unrolled, one monomorphic call site per field, and the values are read out of the Glob by the emitted code:
+  `FieldWrite.call` takes the value it is handed. `order` is the map's key order, i.e. the
   dictionary's: a caller walks the fields by index unless it is told otherwise, and `HeaderType` is exactly
   a type that declares them in another order (SendingTime before PossDupFlag, where FIX 4.4 has 43 before
   52). The fields FIX does not bind are not in the map, so no call site is emitted for them.
@@ -203,8 +205,9 @@ Both entry points are on the same writer class and share one `private static wri
 there is no duplicated rendering, and why the accessor stays a field even when the caller is used. **Do not
 hoist that read into the loop** (a `GlobGetAccessor[]` walked next to the dispatch): it turns one call site
 per writer class into one for all of them and measured **−27 %** on write. And it is `generatedCallerFor`
-rather than `callerFor` for the same reason — the `LoopFromGlobCaller` core would hand back reads through
-`Glob.getValue(Field)` and is a worse fallback than the one here.
+rather than `callerFor` for the same reason — the looped caller core would hand back reads through
+`Glob.getValue(Field)`, behind a reflective `Proxy` since the shape is ours, and is a worse fallback than the
+one here.
 
 `GeneratedWriteCallerTest` is what holds the two together: the same message rendered both ways, asserted
 byte for byte, plus the tag order under the caller.

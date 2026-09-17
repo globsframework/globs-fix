@@ -58,7 +58,7 @@ abstract class DataFieldWrite implements FieldWrite {
             write(out, accessor.get(data));
         }
 
-        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
             write(out, (byte[]) value);
         }
 
@@ -90,7 +90,7 @@ abstract class DataFieldWrite implements FieldWrite {
             write(out, accessor.get(data));
         }
 
-        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
             write(out, (String) value);
         }
 

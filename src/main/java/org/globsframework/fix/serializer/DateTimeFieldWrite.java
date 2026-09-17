@@ -23,7 +23,7 @@ record DateTimeFieldWrite(byte[] id, GlobGetDateTimeAccessor accessor) implement
     }
 
     @Override
-    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
         write(out, id, (ZonedDateTime) value);
     }
 

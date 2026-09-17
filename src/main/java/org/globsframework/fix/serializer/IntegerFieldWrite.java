@@ -18,7 +18,7 @@ record IntegerFieldWrite(byte[] id, GlobGetIntAccessor accessor) implements Fiel
     }
 
     @Override
-    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+    public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
         write(out, id, (Integer) value);
     }
 

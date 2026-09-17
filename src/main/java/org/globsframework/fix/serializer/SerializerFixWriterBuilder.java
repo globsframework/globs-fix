@@ -28,7 +28,7 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
         public void writeAt(WriteBuffer out, Glob data) {
         }
 
-        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
         }
     };
     private static final Set<Integer> headerFieldToIgnore = Set.of(8, 9, 35);
@@ -243,7 +243,7 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
         }
 
         @Override
-        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out, Void unused) {
+        public void call(boolean isSet, boolean isNull, Object value, WriteBuffer out) {
             write(out, (Glob[]) value);
         }
 
