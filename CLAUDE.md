@@ -64,20 +64,28 @@ before it drove its leaves through a generated caller.
 
 ### The write side through a caller
 
-`MessageFieldWrite` now asks core for a generated `MessageWrite` and only loops when it gets none. Measured the same
-way (4 forks; `read` is untouched by any of this and stays at 1.40 M):
+`MessageFieldWrite` now asks core for a generated `MessageWrite` and only loops when it gets none.
+
+**Only one of the three flavours can still be measured both ways.** On OBJECT and PRIMITIVE the caller comes
+from the type's own factory, so there is no switch to turn it off — `-Dglobs.caller.fromGlob` changes nothing
+there, and an "off" column for them would be a caller measured twice. The loop is reachable on DEFAULT alone,
+which is also the interesting configuration. Measured with `FixMessagePerf` (JDK 24.0.1, `-f 2`):
 
 | `write` | DEFAULT | OBJECT | PRIMITIVE |
 | --- | --- | --- | --- |
-| the loop | 2.71 M | 2.72 M | 2.64 M |
-| **through the caller** | **3.55 M** | **3.72 M** | **3.62 M** |
-| | +31 % | +37 % | +37 % |
+| the loop (no service installed) | 2.78 M ± 0.12 | — | — |
+| **through the caller** | **3.72 M ± 0.12** | 3.99 M ± 0.02 | 3.76 M ± 0.09 |
+| | **+34 %** | always on | always on |
 
-On the generated flavours the caller comes from the type's own factory and costs nothing to turn on — which
-is what reverses the "generating is a loss" column above, for `write`. On DEFAULT it takes the service, and
-that is the configuration to prefer: **3.55 M without generating a single Glob class**, 5 % behind the best
-generated flavour and without the inlining damage a generated `doGet`/`doSet` does to application code
-(globs-generate's CLAUDE.md measures that separately).
+`read` is untouched by any of this, as it should be — 1.33 / 1.26 / 1.27 M with the service installed against
+1.32 / 1.28 / 1.28 M without, i.e. the same numbers.
+
+So the configuration to prefer is still DEFAULT with the service: **3.72 M without generating a single Glob
+class**, 7 % behind the best generated flavour and without the inlining damage a generated `doGet`/`doSet`
+does to application code (globs-generate's CLAUDE.md measures that separately). The earlier reading of this
+table — a loop at 2.71 / 2.72 / 2.64 M against a caller at 3.55 / 3.72 / 3.62, +31 / +37 / +37 % — was taken
+when the caller could still be disabled on every flavour; the generated columns have moved little since
+(3.72 → 3.99, 3.62 → 3.76), which is the typed shape.
 
 ```bash
 java -cp ... org.openjdk.jmh.Main FixMessagePerf -p flavour=DEFAULT \
@@ -92,7 +100,7 @@ dictionary's — see `MessageFieldWrite`.
 
 ### The read side does not want one — measured
 
-The reader is the slower half by far (1.39 M against 3.55 M) and is the obvious next candidate. **It was
+The reader is the slower half by far (1.32 M against 3.72 M) and is the obvious next candidate. **It was
 tried and it loses.** The branch `read-caller-experiment` carries the whole thing, working and green; do not
 redo it without reading this. `read` on DEFAULT, against 1.377 M ops/s for the loop:
 
