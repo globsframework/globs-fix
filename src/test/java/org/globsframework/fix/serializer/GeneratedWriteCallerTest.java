@@ -121,10 +121,10 @@ public class GeneratedWriteCallerTest {
     @Test
     public void theCallerIsReallyWhatRunsOnceTheServiceIsInstalled() {
         final GlobType type = NewOrderSingleType.TYPE;
-        assertFalse(new MessageFieldWrite(type, Map.of()).isGenerated(), "nothing installed : the loop");
+        assertFalse(MessageFieldWrite.isGenerated(MessageFieldWrite.create(type, Map.of())), "nothing installed : the loop");
 
         installGenerator();
-        assertTrue(new MessageFieldWrite(type, Map.of()).isGenerated(),
+        assertTrue(MessageFieldWrite.isGenerated(MessageFieldWrite.create(type, Map.of())),
                 "the service generates over core's DefaultGlob");
     }
 }

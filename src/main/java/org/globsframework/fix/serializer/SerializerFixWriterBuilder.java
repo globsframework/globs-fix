@@ -33,14 +33,14 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
     };
     private static final Set<Integer> headerFieldToIgnore = Set.of(8, 9, 35);
     private static final Set<Integer> trailerFieldToIgnore = Set.of(10);
-    private final Map<GlobType, MessageFieldWrite> writerPerMessageType;
+    private final Map<GlobType, MessageWrite> writerPerMessageType;
     private final Map<GlobType, byte[]> messageTypePerType;
     private final FixModel fixModel;
     private final IntegerField checksum;
     private final HeaderDesc headerDesc;
     private final FormatDateTime utcFormater;
 
-    public SerializerFixWriterBuilder(Map<GlobType, MessageFieldWrite> writerPerMessageType, Map<GlobType, byte[]> messageTypePerType,
+    public SerializerFixWriterBuilder(Map<GlobType, MessageWrite> writerPerMessageType, Map<GlobType, byte[]> messageTypePerType,
                                       FixModel fixModel, GlobType trailerType, HeaderDesc headerDesc, FormatDateTime utcFormater) {
         this.writerPerMessageType = writerPerMessageType;
         this.messageTypePerType = messageTypePerType;
@@ -70,7 +70,7 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
             }
         }
 
-        Map<GlobType, MessageFieldWrite> writerPerMessageType = new HashMap<>();
+        Map<GlobType, MessageWrite> writerPerMessageType = new HashMap<>();
 
         Map<GlobType, byte[]> messageTypePerType = new HashMap<>();
         for (FixMessageDescriptor message : fixModel.getMessages()) {
@@ -81,12 +81,12 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
             } else {
                 final Map<Field, FieldWrite> fieldWrites = newOrderedWrites();
                 extracted(fieldWrites, elements, messageType);
-                writerPerMessageType.put(messageType, new MessageFieldWrite(messageType, fieldWrites));
+                writerPerMessageType.put(messageType, MessageFieldWrite.create(messageType, fieldWrites));
                 messageTypePerType.put(messageType, message.getMsgType().getBytes(StandardCharsets.ISO_8859_1));
             }
         }
         writerPerMessageType.put(headerType,
-                new MessageFieldWrite(headerType, extracted(newOrderedWrites(), fixModel.getHeader()
+                MessageFieldWrite.create(headerType, extracted(newOrderedWrites(), fixModel.getHeader()
                         .getElements()
                         .stream()
                         .filter(fixElement -> !(fixElement instanceof FixField) ||
@@ -94,7 +94,7 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
                         .toList(), headerType)));
 
         writerPerMessageType.put(trailerType,
-                new MessageFieldWrite(trailerType, extracted(newOrderedWrites(), fixModel.getTrailer()
+                 MessageFieldWrite.create(trailerType, extracted(newOrderedWrites(), fixModel.getTrailer()
                         .getElements()
                         .stream()
                         .filter(fixElement -> !(fixElement instanceof FixField) ||
@@ -180,7 +180,7 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
                             final Map<Field, FieldWrite> writes = extracted(newOrderedWrites(), fixGroup.getElements(), entryType);
                             final byte[] idBytes = Integer.toString(fixGroup.getCountField().getId()).getBytes(StandardCharsets.ISO_8859_1);
                             fieldWrites.put(field, new GroupFieldWrite(globArrayField, idBytes,
-                                    new MessageFieldWrite(entryType, writes)));
+                                    MessageFieldWrite.create(entryType, writes)));
                         } else {
                             throw new RuntimeException("Field " + firstFieldName + " is of type " + field.getDataType() +
                                                        "  but should be a Glob Array Field " + field.getFullName());
@@ -229,13 +229,19 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
 
     @Override
     public FixWriter createWriter(Publish publish, MsgSeqProvider msgSeqProvider) {
-        return new FixWriterImpl(fixModel, publish, writerPerMessageType, messageTypePerType,
+        return new FixWriterImpl(fixModel, publish, writerPerMessageType::get, messageTypePerType,
+                msgSeqProvider, checksum, headerDesc, utcFormater);
+    }
+
+    @Override
+    public FixWriter createWriterUsingProperties(Publish publish, MsgSeqProvider msgSeqProvider) {
+        return new FixWriterImpl(fixModel, publish, new PropGetMessageFieldWriter(writerPerMessageType), messageTypePerType,
                 msgSeqProvider, checksum, headerDesc, utcFormater);
     }
 
     /** An entry of a repeating group is a message of its own : its own writers, its own caller. */
     private record GroupFieldWrite(GlobArrayField<?> globArrayField, byte[] idBytes,
-                                   MessageFieldWrite entry) implements FieldWrite {
+                                   MessageWrite entry) implements FieldWrite {
 
         @Override
         public void writeAt(WriteBuffer out, Glob data) {
@@ -257,9 +263,28 @@ public class SerializerFixWriterBuilder implements FixWriterBuilder {
                 buffer[at++] = 0x1;
                 out.at = at;
                 for (Glob glob : globs) {
-                    entry.writeAt(out, glob);
+                    entry.writeAt(glob, out);
                 }
             }
+        }
+    }
+
+    private static class PropGetMessageFieldWriter implements FixWriterImpl.GetMessageFieldWriter, GlobType.Build<MessageWrite> {
+        private static final GlobType.Property<MessageWrite> PROPERTY = new GlobType.Property<>();
+        public PropGetMessageFieldWriter(Map<GlobType, MessageWrite> writerPerMessageType) {
+            writerPerMessageType.forEach((globType, messageWrite) -> {
+                globType.init(PROPERTY, messageWrite);
+            });
+        }
+
+        @Override
+        public MessageWrite get(GlobType globType) {
+            return globType.get(PROPERTY, this);
+        }
+
+        @Override
+        public MessageWrite create(GlobType globType) {
+            return null;
         }
     }
 }

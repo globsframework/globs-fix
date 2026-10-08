@@ -21,7 +21,7 @@ public class FixWriterImpl implements FixWriter {
     private final WriteBuffer out = new WriteBuffer(buffer);
     private final byte[] utcTime = new byte[21];
     private final Publish publish;
-    private final Map<GlobType, MessageFieldWrite> writeMap;
+    private final GetMessageFieldWriter writeMap;
     private final Map<GlobType, byte[]> typeToMessageType;
     private final MsgSeqProvider msgSeqProvider;
     private final IntegerField msgSeqNum;
@@ -29,7 +29,11 @@ public class FixWriterImpl implements FixWriter {
     private final StringField sendingTime;
     private final FormatDateTime utcFormater;
 
-    public FixWriterImpl(FixModel fixModel, Publish publish, Map<GlobType, MessageFieldWrite> writeMap,
+    public interface GetMessageFieldWriter {
+        MessageWrite get(GlobType globType);
+    }
+
+    public FixWriterImpl(FixModel fixModel, Publish publish, GetMessageFieldWriter writeMap,
                          Map<GlobType, byte[]> typeToMessageType, MsgSeqProvider msgSeqProvider,
                          IntegerField checksum, HeaderDesc headerDesc, FormatDateTime utcFormater) {
         version = fixModel.getVersion().getBytes(StandardCharsets.ISO_8859_1);
@@ -133,22 +137,22 @@ public class FixWriterImpl implements FixWriter {
     private void write(Glob data) {
         if (data != null) {
             final GlobType type = data.getType();
-            final MessageFieldWrite fieldWrite = writeMap.get(type);
+            final MessageWrite fieldWrite = writeMap.get(type);
             if (fieldWrite == null) {
                 throw new RuntimeException("Not writers found for type: " + type.getName());
             }
-            fieldWrite.writeAt(out, data);
+            fieldWrite.writeAt(data, out);
         }
     }
 
     private void writeBody(FixMessage data) {
         if (data != null) {
             final GlobType type = data.getBody().getType();
-            final MessageFieldWrite fieldWrite = writeMap.get(type);
+            final MessageWrite fieldWrite = writeMap.get(type);
             if (fieldWrite == null) {
                 throw new RuntimeException("Not writers found for type: " + type.getName());
             }
-            fieldWrite.writeAt(out, data.getBody());
+            fieldWrite.writeAt(data.getBody(), out);
         }
     }
 }
