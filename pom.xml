@@ -168,12 +168,12 @@
         <dependency>
             <groupId>org.globsframework</groupId>
             <artifactId>globs</artifactId>
-            <version>5.14-SNAPSHOT</version>
+            <version>5.15.0</version>
         </dependency>
         <dependency>
             <groupId>org.globsframework</groupId>
             <artifactId>globs-xml</artifactId>
-            <version>5.4-SNAPSHOT</version>
+            <version>5.3.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.globsframework</groupId>
@@ -184,7 +184,7 @@
         <dependency>
             <groupId>org.globsframework</groupId>
             <artifactId>globs-gson</artifactId>
-            <version>5.5-SNAPSHOT</version>
+            <version>5.4.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.globsframework</groupId>
@@ -201,7 +201,7 @@
         <dependency>
             <groupId>org.globsframework</groupId>
             <artifactId>globs-generate</artifactId>
-            <version>5.6-SNAPSHOT</version>
+            <version>5.6.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>

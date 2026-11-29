@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, Vibe, …) when working with code in this repository.
 
 ## Build & test
 
@@ -82,7 +82,7 @@ which is also the interesting configuration. Measured with `FixMessagePerf` (JDK
 
 So the configuration to prefer is still DEFAULT with the service: **3.72 M without generating a single Glob
 class**, 7 % behind the best generated flavour and without the inlining damage a generated `doGet`/`doSet`
-does to application code (globs-generate's CLAUDE.md measures that separately). The earlier reading of this
+does to application code (globs-generate's AGENTS.md measures that separately). The earlier reading of this
 table — a loop at 2.71 / 2.72 / 2.64 M against a caller at 3.55 / 3.72 / 3.62, +31 / +37 / +37 % — was taken
 when the caller could still be disabled on every flavour; the generated columns have moved little since
 (3.72 → 3.99, 3.62 → 3.76), which is the typed shape.

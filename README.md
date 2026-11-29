@@ -148,7 +148,7 @@ not require generating any Glob class:
 ```
 
 Measured on a NewOrderSingle of 19 fields (JMH, `FixMessagePerf`, JDK 24.0.1): write goes from 2.78 M to
-3.72 M ops/s (+34 %) on core's DefaultGlob. The read side was tried the same way and loses — see `CLAUDE.md`,
+3.72 M ops/s (+34 %) on core's DefaultGlob. The read side was tried the same way and loses — see `AGENTS.md`,
 which records the numbers and why.
 
 ## Building
